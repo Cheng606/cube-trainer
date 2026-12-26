@@ -17,9 +17,12 @@ type Props = {
   state: State
   turning: { move: string; t: number } | null
   colourOf: (sticker: number) => string
+  /** Smaller, and can't be dragged. */
+  compact?: boolean
+  hint?: string
 }
 
-export function Cube3D({ state, turning, colourOf }: Props) {
+export function Cube3D({ state, turning, colourOf, compact, hint }: Props) {
   const [view, setView] = useState(START_VIEW)
   const drag = useRef<{ x: number; y: number } | null>(null)
   const turn = turning && getTurn(turning.move)
@@ -39,12 +42,13 @@ export function Cube3D({ state, turning, colourOf }: Props) {
   const moved = view.pitch !== START_VIEW.pitch || view.yaw !== START_VIEW.yaw
 
   return (
-    <div className="cube3d">
+    <div className={compact ? 'cube3d compact' : 'cube3d'}>
       <div
         className="stage"
         role="img"
-        aria-label="Animated cube. Drag to look at it from another angle."
+        aria-label={compact ? 'Turning cube' : 'Animated cube. Drag to look at it from another angle.'}
         onPointerDown={(e) => {
+          if (compact) return
           e.currentTarget.setPointerCapture(e.pointerId)
           drag.current = { x: e.clientX, y: e.clientY }
         }}
@@ -78,15 +82,15 @@ export function Cube3D({ state, turning, colourOf }: Props) {
           <div className="front-label">FRONT</div>
         </div>
       </div>
-      <p className="hint">
+      {!compact && <p className="hint">
         {moved ? (
           <button className="link" onClick={() => setView(START_VIEW)}>
             Reset the view
           </button>
         ) : (
-          'Drag the cube to see the other sides'
+          hint ?? 'Drag the cube to see the other sides'
         )}
-      </p>
+      </p>}
     </div>
   )
 }

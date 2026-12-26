@@ -26,7 +26,7 @@ Run the tests with `npm test`.
 
 - [x] **a** Simulator, tests, pictures, Learn mode, cube colours
 - [x] **b** Recognise, Recall, Set-up, saving progress, export and import
-- [ ] **c** Solve timer, notation drill, charts, Today's session
+- [x] **c** Solve timer, notation drill, charts, Today's session
 
 How practice works:
 

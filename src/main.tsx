@@ -1,17 +1,25 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Drill } from './Drill'
 import { CaseList, LearnCase } from './Learn'
 import { PracticePage } from './Practice'
+import { ProgressPage } from './ProgressPage'
 import { SettingsPage } from './SettingsPage'
 import { Setup } from './Setup'
+import { SolveTimer } from './SolveTimer'
 import { StoreProvider, useStore } from './store'
+import { Today } from './Today'
 import './style.css'
 
 const PAGES = [
+  ['today', 'Today'],
   ['learn', 'Learn'],
   ['recognise', 'Recognise'],
   ['recall', 'Recall'],
   ['setup', 'Set-up'],
+  ['timer', 'Timer'],
+  ['notation', 'Notation'],
+  ['progress', 'Progress'],
   ['settings', 'Settings'],
 ] as const
 
@@ -22,6 +30,8 @@ const route = () => {
 
 function Page({ page, id }: ReturnType<typeof route>) {
   switch (page) {
+    case 'today':
+      return <Today />
     case 'learn':
       return id ? <LearnCase id={id} /> : <CaseList />
     case 'recognise':
@@ -29,6 +39,12 @@ function Page({ page, id }: ReturnType<typeof route>) {
       return <PracticePage key={page} mode={page} />
     case 'setup':
       return <Setup id={id} />
+    case 'timer':
+      return <SolveTimer />
+    case 'notation':
+      return <Drill />
+    case 'progress':
+      return <ProgressPage />
     case 'settings':
       return <SettingsPage />
   }
