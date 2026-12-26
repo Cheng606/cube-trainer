@@ -25,12 +25,13 @@ Run the tests with `npm test`.
 ## Stages
 
 - [x] **a** Simulator, tests, pictures, Learn mode, cube colours
-- [ ] **b** Recognise, Recall, Set-up, saving progress, export and import
+- [x] **b** Recognise, Recall, Set-up, saving progress, export and import
 - [ ] **c** Solve timer, notation drill, charts, Today's session
 
-Decisions for stage b:
+How practice works:
 
 - Known: 5 right in a row under 4 seconds in Recognise, and 5 in a row under 10 seconds in Recall. Both targets can be changed.
 - Bring in the next case once the current one is right 3 times in a row at any speed. It doesn't have to be known.
 - Order: 1, 2, 4, 5, 11, 13, 14, then the rest. Skipping ahead is allowed.
+- Up to two cases are being learned at once. Wrong and slow cases come back more often (`weight` in `src/progress.ts`).
 - PLL answers count as right when only a final turn of the top is left.

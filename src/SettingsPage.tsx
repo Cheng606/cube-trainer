@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { caseState, CASES } from './cases'
 import { CasePicture } from './CasePicture'
-import { SLOTS, SOLVED, type Face } from './cube'
+import { BackupPanel } from './BackupPanel'
+import { SOLVED, type Face } from './cube'
 import { Cube3D } from './Cube3D'
-import { COLOUR_NAMES, DEFAULTS, setFace, type ColourName, type Settings } from './settings'
+import { fullPainter } from './display'
+import { useStore } from './store'
+import { COLOUR_NAMES, DEFAULTS, LIMITS, setFace, type ColourName } from './settings'
 
 const SIDES: [Face, string][] = [
   ['U', 'Top'],
@@ -14,11 +17,42 @@ const SIDES: [Face, string][] = [
   ['D', 'Bottom'],
 ]
 
-type Props = { settings: Settings; update: (s: Partial<Settings>) => void }
+const TARGETS: [keyof typeof LIMITS, string, string][] = [
+  ['streak', 'Right answers in a row', 'times'],
+  ['recogniseSecs', 'Recognise a case in under', 'seconds'],
+  ['recallSecs', 'Do its algorithm in under', 'seconds'],
+]
 
-export function SettingsPage({ settings, update }: Props) {
+/** A number that is saved once it's valid, and goes back to the saved value if left invalid. */
+function NumberField({ name, label, unit }: { name: keyof typeof LIMITS; label: string; unit: string }) {
+  const { settings, update } = useStore()
+  const [text, setText] = useState<string | null>(null)
+  const [min, max] = LIMITS[name]
+  return (
+    <label className="number">
+      <span>{label}</span>
+      <input
+        type="number"
+        min={min}
+        max={max}
+        step={name === 'streak' ? 1 : 0.5}
+        value={text ?? settings[name]}
+        onChange={(e) => {
+          setText(e.target.value)
+          const n = Number(e.target.value)
+          if (e.target.value && n >= min && n <= max && (name !== 'streak' || Number.isInteger(n))) update({ [name]: n })
+        }}
+        onBlur={() => setText(null)}
+      />
+      <span>{unit}</span>
+    </label>
+  )
+}
+
+export function SettingsPage() {
+  const { settings, update } = useStore()
   const [sample] = useState(() => caseState(CASES.find((c) => c.id === 't-perm')!))
-  const colourOf = (sticker: number) => settings.shades[settings.faces[SLOTS[sticker].face]]
+  const colourOf = fullPainter(settings)
   return (
     <main>
       <h1>Settings</h1>
@@ -75,6 +109,17 @@ export function SettingsPage({ settings, update }: Props) {
       <button onClick={() => update({ faces: DEFAULTS.faces, shades: DEFAULTS.shades })}>
         Use the standard colours
       </button>
+      <h2>When a case counts as known</h2>
+      <p className="lead">
+        You need this many right in a row, under these times, in both Recognise and Recall. The next new case comes in
+        sooner: after 3 right in a row in Recall, at any speed.
+      </p>
+      {TARGETS.map(([name, label, unit]) => (
+        <NumberField key={name} name={name} label={label} unit={unit} />
+      ))}
+      <h2>Solve goal</h2>
+      <NumberField name="goalSecs" label="Solve the cube in under" unit="seconds" />
+      <BackupPanel />
     </main>
   )
 }

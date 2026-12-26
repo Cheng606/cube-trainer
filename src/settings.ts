@@ -17,7 +17,22 @@ export type Settings = {
   shades: Record<ColourName, string>
   msPerTurn: number
   showAll: boolean
+  /** A case is known after `streak` right in a row in both modes, each under its target. */
+  streak: number
+  recogniseSecs: number
+  recallSecs: number
+  goalSecs: number
+  inspection: boolean
+  splits: boolean
 }
+
+/** Allowed range for each number in settings. */
+export const LIMITS = {
+  streak: [1, 20],
+  recogniseSecs: [1, 60],
+  recallSecs: [1, 120],
+  goalSecs: [5, 600],
+} as const
 
 export const DEFAULTS: Settings = {
   faces: { U: 'yellow', D: 'white', F: 'green', B: 'blue', R: 'orange', L: 'red' },
@@ -31,6 +46,12 @@ export const DEFAULTS: Settings = {
   },
   msPerTurn: 1000,
   showAll: false,
+  streak: 5,
+  recogniseSecs: 4,
+  recallSecs: 10,
+  goalSecs: 30,
+  inspection: true,
+  splits: false,
 }
 
 /** Put a colour on a side, swapping with whichever side had it, so no colour is used twice. */
@@ -44,11 +65,19 @@ const record = (v: unknown): Record<string, unknown> =>
 
 /** Rebuild settings from saved text, using the default for anything missing or damaged. */
 export function parseSettings(text: string | null): Settings {
-  let raw: Record<string, unknown> = {}
   try {
-    raw = record(JSON.parse(text ?? '{}'))
+    return cleanSettings(JSON.parse(text ?? '{}'))
   } catch {
-    // Damaged save: fall through to the defaults.
+    return DEFAULTS
+  }
+}
+
+export function cleanSettings(value: unknown): Settings {
+  const raw = record(value)
+  const number = (key: keyof typeof LIMITS) => {
+    const v = raw[key]
+    const [min, max] = LIMITS[key]
+    return typeof v === 'number' && v >= min && v <= max ? v : DEFAULTS[key]
   }
   const faces = record(raw.faces)
   const shades = record(raw.shades)
@@ -65,23 +94,11 @@ export function parseSettings(text: string | null): Settings {
     ) as Settings['shades'],
     msPerTurn: SPEEDS.find((s) => s.ms === raw.msPerTurn)?.ms ?? DEFAULTS.msPerTurn,
     showAll: raw.showAll === true,
-  }
-}
-
-const KEY = 'cube-trainer.settings'
-
-export function loadSettings(): Settings {
-  try {
-    return parseSettings(localStorage.getItem(KEY))
-  } catch {
-    return DEFAULTS
-  }
-}
-
-export function saveSettings(s: Settings) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(s))
-  } catch {
-    // Storage is blocked or full. The app still works for this visit.
+    streak: Math.round(number('streak')),
+    recogniseSecs: number('recogniseSecs'),
+    recallSecs: number('recallSecs'),
+    goalSecs: number('goalSecs'),
+    inspection: raw.inspection !== false,
+    splits: raw.splits === true,
   }
 }

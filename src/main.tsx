@@ -1,27 +1,53 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CaseList, LearnCase } from './Learn'
-import { loadSettings, saveSettings, type Settings } from './settings'
+import { PracticePage } from './Practice'
 import { SettingsPage } from './SettingsPage'
+import { Setup } from './Setup'
+import { StoreProvider, useStore } from './store'
 import './style.css'
 
-const route = () => location.hash.replace(/^#\/?/, '').split('/')
+const PAGES = [
+  ['learn', 'Learn'],
+  ['recognise', 'Recognise'],
+  ['recall', 'Recall'],
+  ['setup', 'Set-up'],
+  ['settings', 'Settings'],
+] as const
+
+const route = () => {
+  const [page, id] = location.hash.replace(/^#\/?/, '').split('/')
+  return { page: PAGES.find(([p]) => p === page)?.[0] ?? PAGES[0][0], id }
+}
+
+function Page({ page, id }: ReturnType<typeof route>) {
+  switch (page) {
+    case 'learn':
+      return id ? <LearnCase id={id} /> : <CaseList />
+    case 'recognise':
+    case 'recall':
+      return <PracticePage key={page} mode={page} />
+    case 'setup':
+      return <Setup id={id} />
+    case 'settings':
+      return <SettingsPage />
+  }
+}
 
 function App() {
-  const [[page, id], setRoute] = useState(route)
-  const [settings, setSettings] = useState(loadSettings)
-  const update = (change: Partial<Settings>) => setSettings((s) => ({ ...s, ...change }))
+  const [current, setCurrent] = useState(route)
+  const { saving } = useStore()
 
-  useEffect(() => saveSettings(settings), [settings])
   useEffect(() => {
     const onHash = () => {
-      setRoute(route())
+      setCurrent(route())
       window.scrollTo(0, 0)
     }
     // After a mouse click, let go of the button so space goes back to the main action.
     const onClick = (e: MouseEvent) => {
-      if (e.detail > 0) (e.target as Element).closest<HTMLElement>('button, a, input[type=checkbox], label')
-        && (document.activeElement as HTMLElement | null)?.blur()
+      const control = (e.target as Element).closest('button, a, input[type=checkbox], label, summary')
+      if (e.detail > 0 && control && !control.querySelector('select, input[type=number]'))
+        (document.activeElement as HTMLElement | null)?.blur()
     }
     window.addEventListener('hashchange', onHash)
     window.addEventListener('click', onClick)
@@ -34,25 +60,29 @@ function App() {
   return (
     <>
       <header className="top">
-        <a className="brand" href="#/learn">Cube Trainer</a>
+        <a className="brand" href={`#/${PAGES[0][0]}`}>Cube Trainer</a>
         <nav>
-          <a href="#/learn" aria-current={page !== 'settings' ? 'page' : undefined}>Learn</a>
-          <a href="#/settings" aria-current={page === 'settings' ? 'page' : undefined}>Settings</a>
+          {PAGES.map(([page, name]) => (
+            <a key={page} href={`#/${page}`} aria-current={page === current.page ? 'page' : undefined}>
+              {name}
+            </a>
+          ))}
         </nav>
       </header>
-      {page === 'settings' ? (
-        <SettingsPage settings={settings} update={update} />
-      ) : id ? (
-        <LearnCase id={id} settings={settings} update={update} />
-      ) : (
-        <CaseList settings={settings} />
+      {!saving && (
+        <p className="warning" role="alert">
+          The browser couldn't save your progress. Export it from Settings so you don't lose it.
+        </p>
       )}
+      <Page {...current} />
     </>
   )
 }
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <StoreProvider>
+      <App />
+    </StoreProvider>
   </StrictMode>,
 )
